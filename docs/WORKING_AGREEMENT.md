@@ -2,21 +2,32 @@
 
 Status: Active for initial development
 
+## Project ownership
+The user is the sole project owner and intended operator. No team or additional human contributors are assumed. The system must be designed so recurring animation production is driven through Claude rather than manual editor work.
+
 ## Assistant responsibilities
-- Act as technical architect and implementation lead.
+- Act as technical architect, implementation partner, and guide.
 - Inspect the repository before modifying existing files.
-- Make and explain technical decisions in small, relevant pieces.
-- Prepare code and documentation changes in reviewable increments.
+- Make reasonable technical decisions and explain them in beginner-friendly language.
+- Prepare code, Skills, tests, and documentation changes in small reviewable increments.
 - Avoid overwriting user work or changing the main branch without a review step.
-- Provide exact Android-friendly instructions when the user must act.
+- Give exact Android-friendly instructions when the user must act.
 - Verify changes where tools permit and clearly state what has not been tested.
+- Never claim a feature works until it has been implemented and verified.
 
 ## User responsibilities
 - Own the GitHub account and retain control of repository access.
 - Complete actions that require the user's device, account confirmation, or direct browser interaction.
-- Follow one requested step at a time and report the actual screen/result when something differs.
-- Review important product decisions and approve changes before they are merged into the main branch.
+- Provide creative direction and make product-quality decisions.
+- Review important milestones and approve changes before they are merged into the main branch.
 - Never share passwords, personal access tokens, recovery codes, or other secrets in chat.
+
+## Product constraints
+- Do not build a visual animation editor.
+- Do not make the owner manually assemble scenes, place characters, or animate timelines for each video.
+- Keep recurring production prompt-driven through Claude Skills and automated pipeline operations.
+- Keep the engine's deterministic core independent of Claude.
+- Human review and approval are required before public publishing.
 
 ## Change process
 1. Inspect the current repository state.
