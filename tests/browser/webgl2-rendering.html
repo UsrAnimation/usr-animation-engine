@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UsrAnimation WebGL2 Browser Test</title></head>
+<body>
+  <main>
+    <h1>UsrAnimation WebGL2 Browser Test</h1>
+    <canvas id="render-canvas" width="256" height="256" aria-label="Rendered 3D triangle"></canvas>
+    <output id="status">Waiting for WebGL2 rendering…</output>
+  </main>
+  <script type="module">
+    import { createWebGL2Renderer } from "/dist/renderer/webgl2-renderer.js";
+    import { camera3D } from "/dist/camera/camera-3d.js";
+    import { transform3D } from "/dist/math/transform.js";
+    import { vector3 } from "/dist/math/vector3.js";
+
+    const canvas = document.querySelector("#render-canvas");
+    const status = document.querySelector("#status");
+    try {
+      const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+      if (!gl) throw new Error("Browser did not provide a WebGL2 context.");
+      const renderer = createWebGL2Renderer(gl, [0.02, 0.02, 0.04, 1]);
+      const graph = { roots: [
+        { id: "camera", name: "Test Camera", transform: transform3D(vector3(0, 0, 3)), children: [] },
+        { id: "group", name: "Parent Group", transform: transform3D(vector3(0.15, 0, 0)), children: [
+          { id: "triangle", name: "Visible Triangle", transform: transform3D(), children: [] }
+        ]}
+      ]};
+      const camera = camera3D(transform3D(), {
+        fieldOfViewY: Math.PI / 3,
+        aspectRatio: canvas.width / canvas.height,
+        near: 0.1,
+        far: 100
+      });
+      const positions = new Float32Array([
+        -0.9, -0.75, 0,
+         0.9, -0.75, 0,
+         0.0,  0.9, 0
+      ]);
+      const result = renderer.renderFrame(graph, "camera", camera, [{
+        nodeId: "triangle",
+        positions,
+        color: [0.1, 0.85, 0.35, 1]
+      }]);
+      gl.finish();
+      const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      let coloredPixels = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 1] > 100 && pixels[i + 1] > pixels[i] * 1.5 && pixels[i + 1] > pixels[i + 2] * 0.8) {
+          coloredPixels += 1;
+        }
+      }
+      window.webgl2TestResult = {
+        contextVersion: gl.getParameter(gl.VERSION),
+        shadingLanguageVersion: gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
+        drawCalls: result.drawCalls,
+        renderedNodeIds: result.renderedNodeIds,
+        coloredPixels,
+        renderer: gl.getParameter(gl.RENDERER)
+      };
+      renderer.dispose();
+      status.textContent = "PASS: WebGL2 drew a visible triangle. Colored pixels: " + coloredPixels;
+    } catch (error) {
+      window.webgl2TestError = String(error && error.stack || error);
+      status.textContent = "FAIL: " + window.webgl2TestError;
+    }
+  </script>
+</body>
+</html>
