@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   verify:
-    name: TypeScript build and tests
+    name: TypeScript build and unit tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -29,5 +29,29 @@ jobs:
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Build and test
+      - name: Build and unit test
         run: npm run check
+
+  browser-webgl2:
+    name: Real Chromium WebGL2 rendering test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Build engine
+        run: npm run build
+
+      - name: Verify actual WebGL2 rendering in Chromium
+        run: xvfb-run -a npm run test:browser
