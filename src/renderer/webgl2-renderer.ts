@@ -62,7 +62,7 @@ function prepare(mesh:RenderableMesh):{positions:Float32Array;indices?:Uint16Arr
  const material=mesh.material;const color=material? [material.baseColor[0],material.baseColor[1],material.baseColor[2],material.baseColor[3]*material.opacity] as const:mesh.color;
  if(!color||color.length!==4||color.some(v=>!Number.isFinite(v)||v<0||v>1))throw new RangeError("Mesh color must contain four finite values between 0 and 1.");
  const lit=material?.type==="lit";
- const normals=lit?(geometry.normals??computeVertexNormals(geometry.positions,geometry.indices)):geometry.normals;
+ const normals=lit?(geometry.normals??computeVertexNormals(geometry.positions,geometry.indices)):undefined;
  return {positions:geometry.positions,...(geometry.indices?{indices:geometry.indices}:{}),...(normals?{normals}:{}),color,lit,strength:lit?material.diffuseStrength:1,transparent:material?.transparent??false};
 }
 export function createWebGL2Renderer(gl:WebGL2RenderingContext,clearColor:ColorRGBA=[0,0,0,1]):Renderer3D {
