@@ -18,8 +18,8 @@ interface GpuGeometry {readonly vertexBuffer:WebGLBuffer;readonly normalBuffer?:
 const VS=`#version 300 es
 in vec3 aPosition; in vec3 aNormal; in vec2 aUv;
 uniform mat4 uMvp; uniform mat3 uNormalMatrix;
-out vec3 vNormal;
-void main(){vNormal=uNormalMatrix*aNormal;gl_Position=uMvp*vec4(aPosition,1.0);}`;
+out vec3 vNormal; out vec2 vUv;
+void main(){vNormal=uNormalMatrix*aNormal;vUv=aUv;gl_Position=uMvp*vec4(aPosition,1.0);}`;
 const FS=`#version 300 es
 precision highp float;
 in vec3 vNormal; in vec2 vUv; uniform vec4 uColor; uniform int uLightingEnabled; uniform int uTextureEnabled; uniform sampler2D uTexture;
