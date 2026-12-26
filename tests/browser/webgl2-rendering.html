@@ -11,8 +11,9 @@
     import { createWebGL2Renderer } from "/dist/renderer/webgl2-renderer.js";
     import { createBoxGeometry, createPlaneGeometry } from "/dist/renderer/geometry.js";
     import { createLitMaterial } from "/dist/renderer/material.js";
-    import { createTextureData, createTextureStore } from "/dist/renderer/texture.js";
-    import { createShadowMap } from "/dist/renderer/shadow-map.js";
+    import { createTextureStore, loadImageTexture, createTextureAtlasRegion, mapAtlasUV } from "/dist/renderer/texture.js";
+    import { createShadowMap, directionalLightViewProjection, renderShadowDepthPass } from "/dist/renderer/shadow-map.js";
+    import { evaluateSceneGraph } from "/dist/scene/scene-graph.js";
     import { createAmbientLight, createDirectionalLight } from "/dist/renderer/lighting.js";
     import { camera3D } from "/dist/camera/camera-3d.js";
     import { transform3D } from "/dist/math/transform.js";
@@ -24,8 +25,12 @@
       const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
       if (!gl) throw new Error("Browser did not provide a WebGL2 context.");
       const textureStore = createTextureStore(gl);
-      const checker = createTextureData("browser-checker", 2, 2, new Uint8Array([255,30,30,255, 30,255,30,255, 30,30,255,255, 255,255,30,255]));
-      const checkerTexture = textureStore.get(checker);
+      const sourceCanvas=document.createElement("canvas");sourceCanvas.width=2;sourceCanvas.height=2;
+      const sourceContext=sourceCanvas.getContext("2d");sourceContext.fillStyle="#ff2020";sourceContext.fillRect(0,0,1,1);sourceContext.fillStyle="#20ff20";sourceContext.fillRect(1,0,1,1);sourceContext.fillStyle="#2020ff";sourceContext.fillRect(0,1,1,1);sourceContext.fillStyle="#ffff20";sourceContext.fillRect(1,1,1,1);
+      const dataUrl=sourceCanvas.toDataURL("image/png");
+      const checkerTexture=await loadImageTexture(dataUrl,"browser-checker",textureStore);
+      const imageTextureReused=checkerTexture===await loadImageTexture(dataUrl,"browser-checker",textureStore);
+      const atlasRegion=createTextureAtlasRegion(0,0,1,1,2,2),atlasUv=mapAtlasUV([1,1],atlasRegion);
       const renderer = createWebGL2Renderer(gl, [0.02, 0.02, 0.04, 1], new Map([["checker", checkerTexture]]));
       const graph = { roots: [
         { id: "camera", name: "Test Camera", transform: transform3D(vector3(0, 0, 5)), children: [] },
@@ -63,10 +68,15 @@
       const textureColors = new Set();
       for (let i = 0; i < litPixels.length; i += 4) if (litPixels[i+3] > 0 && (litPixels[i] > 50 || litPixels[i+1] > 50 || litPixels[i+2] > 50)) textureColors.add([litPixels[i],litPixels[i+1],litPixels[i+2]].join(","));
       const shadowMap = createShadowMap(gl, 128, 128);
+      const evaluated=evaluateSceneGraph(graph),evaluatedById=new Map(evaluated.map(n=>[n.id,n]));
+      const lightMatrix=directionalLightViewProjection({x:0,y:-1,z:-1},{x:0,y:0,z:0},4,0.1,30);
+      const shadowPass=renderShadowDepthPass(gl,shadowMap,[{positions:box.positions,indices:box.indices,worldMatrix:evaluatedById.get("box").worldMatrix},{positions:plane.positions,indices:plane.indices,worldMatrix:evaluatedById.get("floor").worldMatrix}],lightMatrix);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,shadowMap.framebuffer);
+      const depthPixels=new Uint32Array(shadowMap.width*shadowMap.height);
+      gl.readPixels(0,0,shadowMap.width,shadowMap.height,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,depthPixels);
+      const writtenShadowDepthPixels=depthPixels.filter(value=>value<4294967295).length;
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, shadowMap.framebuffer);
-      gl.viewport(0, 0, shadowMap.width, shadowMap.height);
-      gl.clearDepth(0.4);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
       const shadowFramebufferStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       let changedPixels = 0;
@@ -82,6 +92,10 @@
         directionalLuminance,
         changedPixels,
         sampledTextureColorCount: textureColors.size,
+        imageTextureReused,
+        atlasUv,
+        shadowDepthDrawCalls:shadowPass.drawCalls,
+        writtenShadowDepthPixels,
         shadowFramebufferStatus,
         shadowFramebufferComplete: shadowFramebufferStatus === gl.FRAMEBUFFER_COMPLETE,
         renderer: gl.getParameter(gl.RENDERER)
