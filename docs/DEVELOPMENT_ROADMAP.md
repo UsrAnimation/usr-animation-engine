@@ -1,59 +1,130 @@
 # Development Roadmap
 
-Status: Draft v2
+Status: Draft v3
 Last reviewed: 2026-12-26
 
-Milestones are gates, not calendar promises. A milestone is complete only when its exit criteria are met.
+Milestones are gates, not calendar promises. The engine is built and verified before any Claude integration work begins.
 
-## Phase 0 — Product definition
-Work: confirm the prompt-driven Claude workflow, visual identity, production requirements, owner responsibilities, non-goals, and Android-only constraints.
+## Phase 0 — Repository and engineering foundation
+Work:
+- Establish a TypeScript workspace and clear package boundaries.
+- Configure strict type checking, formatting, linting, automated tests, and continuous integration.
+- Add a minimal runnable example and document the supported development workflow.
+- Keep the first change set deliberately small; do not install the entire future stack at once.
 
-Exit criteria: project charter reviewed; no ambiguity about the absence of a visual editor and the separation between Claude Skills, engine, and orchestration.
+Exit criteria:
+- Reproducible dependency installation and build.
+- Automated checks run successfully.
+- The repository has a clear, maintainable structure.
 
-## Phase 1 — Architecture and integration research
-Work: define engine boundaries, Skill responsibilities, repository conventions, data contracts, job lifecycle, security model, and candidate Claude execution environments. Verify how the selected Claude environment loads Skills, accesses GitHub, runs tools, and receives artifacts.
+## Phase 1 — Domain contracts and project model
+Work:
+- Define versioned project, asset, character, environment, scene, timeline, and render-job data models.
+- Add schema validation, stable IDs, defaults, and migration rules.
+- Create small example project data and invalid-input tests.
 
-Exit criteria: architecture reviewed; execution environment and integration approach have evidence; no unresolved issue blocks the foundation.
+Exit criteria:
+- Valid sample data parses and validates.
+- Invalid data fails with useful, actionable errors.
+- Contracts do not depend on Claude, a UI, or a specific renderer.
 
-## Phase 2 — Repository and engineering foundation
-Work: establish TypeScript workspace, strict configuration, formatting, linting, tests, continuous integration, documentation conventions, and a minimal example package.
+## Phase 2 — Deterministic animation core
+Work:
+- Implement project loading and asset references.
+- Implement scene graph and deterministic time evaluation.
+- Define transform, pose, animation-clip, event, and timeline primitives.
+- Test core behavior without requiring a graphical editor or Claude.
 
-Exit criteria: reproducible install/build; automated checks pass; no unnecessary product features are added.
+Exit criteria:
+- The same project and timestamp produce the same evaluated scene state.
+- Core tests run in a normal automated environment.
 
-## Phase 3 — Contracts and reusable Skill foundation
-Work: define project, asset, scene, timeline, job, and artifact schemas; add schema validation and versioning; create the first small project Skill with examples and checks; document Skill compatibility.
+## Phase 3 — Visual rendering foundation
+Work:
+- Run a small renderer feasibility experiment before committing to a full rendering architecture.
+- Verify a browser-compatible 3D renderer and choose the rendering target based on actual results.
+- Implement stylized 3D environment, camera, lighting, materials, and resource lifecycle.
+- Establish the original 2D character rendering approach inside the 3D scene.
 
-Exit criteria: schemas and validators are tested; Skill instructions match real engine contracts; invalid inputs fail clearly.
+Exit criteria:
+- An automated sample renders a simple stylized environment and a placeholder character on a verified target.
+- Performance and memory constraints are recorded.
+- Rendering resources are correctly released.
 
-## Phase 4 — Deterministic engine core
-Work: implement project loading, asset references, scene model, deterministic time evaluation, and renderer-independent tests.
+## Phase 4 — Character and reusable asset systems
+Work:
+- Implement original stickman character definitions, body parts, rig/pose model, expressions, and appearance variants.
+- Implement reusable props, environment modules, and asset manifests.
+- Keep visual identity original rather than copying another creator's exact designs.
 
-Exit criteria: sample scene data can be validated and evaluated without Claude or a graphical editor.
+Exit criteria:
+- Character and asset definitions are data-driven and reusable.
+- Multiple character poses and expressions render consistently in sample scenes.
 
-## Phase 5 — Visual engine foundation
-Work: establish renderer lifecycle and capability checks; implement original 2D character rendering in a stylized 3D environment; add camera and reusable asset interfaces.
+## Phase 5 — Motion, behavior, camera, and staging
+Work:
+- Implement reusable motion clips and blending/transitions.
+- Implement contextual behavior rules, reactions, interactions, and interruption handling.
+- Implement camera framing, movement, focus targets, and composition presets.
 
-Exit criteria: a small automated sample scene renders on a verified target; resources are disposed correctly; visual assets are data-driven.
+Exit criteria:
+- Characters can perform nonverbal actions and interact with props and environments.
+- Given the same inputs and time, motion evaluation is repeatable.
 
-## Phase 6 — Motion, behavior, timeline, and audio
-Work: implement reusable motion, contextual behavior, camera staging, narration/audio tracks, subtitles, and synchronization.
+## Phase 6 — Timeline, narration, and audio
+Work:
+- Implement timeline tracks, narration, sound effects, music, subtitles, and language-track alignment.
+- Implement audio mixing and synchronization with rendered scenes.
+- Keep character performance separate from narrator speech.
 
-Exit criteria: actions are deterministic for a given scene and time; audio and timeline synchronization are tested.
+Exit criteria:
+- Audio and visual timelines remain synchronized in test projects.
+- Audio assets and language tracks are reusable and validated.
 
-## Phase 7 — Resumable production pipeline and export
-Work: implement job stages, progress, logs, cancellation, retries, chunked rendering, artifact packaging, and output validation.
+## Phase 7 — Automated production pipeline and export
+Work:
+- Implement production stages, job state, progress, logs, cancellation, retries, and resumability.
+- Implement preview rendering, chunked long-form rendering, artifact packaging, and output validation.
+- Test practical execution targets; do not assume an Android phone can render long videos locally.
 
-Exit criteria: a sample production can run through the pipeline; failed stages can resume safely; actual export limits are measured.
+Exit criteria:
+- A sample project can run from validated scene data to a reviewable video artifact.
+- Failed stages resume safely.
+- Export limits, resource use, and likely hosting needs are measured.
 
-## Phase 8 — Claude integration and expanded Skills
-Work: connect the selected Claude environment to project Skills and authorized pipeline operations; add research, script, storyboard, scene-generation, review, and revision Skills; validate every generated result.
+## Phase 8 — Quality, reliability, and production readiness
+Work:
+- Build automated visual and audio quality checks.
+- Improve performance, memory handling, deterministic output, diagnostics, backup, and recovery.
+- Produce representative short and longer sample videos.
+- Document operational limits and known issues.
 
-Exit criteria: a natural-language brief can drive a controlled sample production; core engine remains usable without Claude; permissions and failure handling are tested.
+Exit criteria:
+- Representative outputs meet the project's quality criteria.
+- Critical pipeline stages have automated tests and clear failure recovery.
+- The engine is stable enough to be operated by an external controller.
 
-## Phase 9 — Production quality and release hardening
-Work: improve visual quality, reusable asset library, multilingual narration/subtitles, performance, backup/recovery, security, documentation, and publishing handoff.
+## Phase 9 — Claude integration and reusable Skills
+Work:
+- Verify the current Claude web capabilities and supported integration path at implementation time.
+- Package reusable Skills that explain research, script, storyboard, scene-data generation, engine operation, quality review, and revision.
+- Add a secure, least-privilege integration layer for job creation, status, logs, and artifact retrieval.
+- Test the engine independently to ensure the integration has not coupled Claude into the core.
 
-Exit criteria: a complete sample video meets agreed quality criteria; limitations are documented; human approval remains required before publication.
+Exit criteria:
+- A natural-language brief can drive a controlled sample production through Claude.
+- Claude can only invoke documented and authorized operations.
+- Core engine remains usable without Claude.
+
+## Phase 10 — Release and expansion
+Work:
+- Expand reusable character, environment, prop, and motion libraries.
+- Improve multilingual narration, subtitles, and audio tracks.
+- Establish publishing handoff, release versioning, and long-term maintenance.
+
+Exit criteria:
+- A complete sample video can be produced through the intended workflow and reviewed by the owner.
+- Limitations, operating costs, recovery, and maintenance procedures are documented.
 
 ## Current status
-The repository contains initial planning documents on the planning branch. No application code, Claude Skills, or animation engine has been implemented yet.
+The repository currently contains planning documents on a dedicated planning branch. No production engine code has been implemented yet. The next implementation task is Phase 0: establish a minimal, testable TypeScript foundation after the technical design is sufficiently clear.
