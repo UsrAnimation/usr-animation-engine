@@ -9,6 +9,8 @@
   </main>
   <script type="module">
     import { createWebGL2Renderer } from "/dist/renderer/webgl2-renderer.js";
+    import { createBoxGeometry, createPlaneGeometry } from "/dist/renderer/geometry.js";
+    import { createUnlitMaterial } from "/dist/renderer/material.js";
     import { camera3D } from "/dist/camera/camera-3d.js";
     import { transform3D } from "/dist/math/transform.js";
     import { vector3 } from "/dist/math/vector3.js";
@@ -20,9 +22,10 @@
       if (!gl) throw new Error("Browser did not provide a WebGL2 context.");
       const renderer = createWebGL2Renderer(gl, [0.02, 0.02, 0.04, 1]);
       const graph = { roots: [
-        { id: "camera", name: "Test Camera", transform: transform3D(vector3(0, 0, 3)), children: [] },
-        { id: "group", name: "Parent Group", transform: transform3D(vector3(0.15, 0, 0)), children: [
-          { id: "triangle", name: "Visible Triangle", transform: transform3D(), children: [] }
+        { id: "camera", name: "Test Camera", transform: transform3D(vector3(0, 0, 5)), children: [] },
+        { id: "group", name: "Parent Group", transform: transform3D(), children: [
+          { id: "box", name: "Indexed Box", transform: transform3D(vector3(-0.55, 0.1, 0)), children: [] },
+          { id: "floor", name: "Indexed Plane", transform: transform3D(vector3(0.55, -0.45, 0)), children: [] }
         ]}
       ]};
       const camera = camera3D(transform3D(), {
@@ -31,35 +34,33 @@
         near: 0.1,
         far: 100
       });
-      const positions = new Float32Array([
-        -0.9, -0.75, 0,
-         0.9, -0.75, 0,
-         0.0,  0.9, 0
+      const box = createBoxGeometry(0.9, 0.9, 0.7);
+      const plane = createPlaneGeometry(0.95, 0.65);
+      const result = renderer.renderFrame(graph, "camera", camera, [
+        { nodeId: "box", positions: box.positions, indices: box.indices, color: [1, 1, 1, 1], geometry: box, material: createUnlitMaterial([0.1, 0.85, 0.35, 1]) },
+        { nodeId: "floor", positions: plane.positions, indices: plane.indices, color: [1, 1, 1, 1], geometry: plane, material: createUnlitMaterial([0.9, 0.2, 0.1, 1]) }
       ]);
-      const result = renderer.renderFrame(graph, "camera", camera, [{
-        nodeId: "triangle",
-        positions,
-        color: [0.1, 0.85, 0.35, 1]
-      }]);
       gl.finish();
       const pixels = new Uint8Array(canvas.width * canvas.height * 4);
       gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      let coloredPixels = 0;
+      let greenPixels = 0, redPixels = 0;
       for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i + 1] > 100 && pixels[i + 1] > pixels[i] * 1.5 && pixels[i + 1] > pixels[i + 2] * 0.8) {
-          coloredPixels += 1;
-        }
+        if (pixels[i + 1] > 100 && pixels[i + 1] > pixels[i] * 1.5) greenPixels += 1;
+        if (pixels[i] > 100 && pixels[i] > pixels[i + 1] * 1.5) redPixels += 1;
       }
+      const coloredPixels = greenPixels + redPixels;
       window.webgl2TestResult = {
         contextVersion: gl.getParameter(gl.VERSION),
         shadingLanguageVersion: gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
         drawCalls: result.drawCalls,
         renderedNodeIds: result.renderedNodeIds,
+        greenPixels,
+        redPixels,
         coloredPixels,
         renderer: gl.getParameter(gl.RENDERER)
       };
       renderer.dispose();
-      status.textContent = "PASS: WebGL2 drew a visible triangle. Colored pixels: " + coloredPixels;
+      status.textContent = "PASS: WebGL2 drew indexed geometry with two materials. Colored pixels: " + coloredPixels;
     } catch (error) {
       window.webgl2TestError = String(error && error.stack || error);
       status.textContent = "FAIL: " + window.webgl2TestError;
