@@ -47,8 +47,10 @@ test("Chromium renders a real Scene Graph mesh into WebGL2 canvas pixels", async
     assert.equal(result.error, undefined, result.error);
     assert.ok(result.result, "Browser did not publish WebGL2 rendering evidence.");
     assert.match(result.result.contextVersion, /WebGL 2/);
-    assert.equal(result.result.drawCalls, 1);
-    assert.deepEqual(result.result.renderedNodeIds, ["triangle"]);
+    assert.equal(result.result.drawCalls, 2);
+    assert.deepEqual(result.result.renderedNodeIds, ["box", "floor"]);
+    assert.ok(result.result.greenPixels > 100, "Expected green material pixels.");
+    assert.ok(result.result.redPixels > 100, "Expected red material pixels.");
     assert.ok(result.result.coloredPixels > 500, `Expected visible triangle pixels, got ${result.result.coloredPixels}`);
     console.log("REAL_WEBGL2_RENDER_EVIDENCE", JSON.stringify(result.result));
   } finally {
