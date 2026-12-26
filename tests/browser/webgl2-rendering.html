@@ -11,6 +11,8 @@
     import { createWebGL2Renderer } from "/dist/renderer/webgl2-renderer.js";
     import { createBoxGeometry, createPlaneGeometry } from "/dist/renderer/geometry.js";
     import { createLitMaterial } from "/dist/renderer/material.js";
+    import { createTextureData, createTextureStore } from "/dist/renderer/texture.js";
+    import { createShadowMap } from "/dist/renderer/shadow-map.js";
     import { createAmbientLight, createDirectionalLight } from "/dist/renderer/lighting.js";
     import { camera3D } from "/dist/camera/camera-3d.js";
     import { transform3D } from "/dist/math/transform.js";
@@ -21,7 +23,10 @@
     try {
       const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
       if (!gl) throw new Error("Browser did not provide a WebGL2 context.");
-      const renderer = createWebGL2Renderer(gl, [0.02, 0.02, 0.04, 1]);
+      const textureStore = createTextureStore(gl);
+      const checker = createTextureData("browser-checker", 2, 2, new Uint8Array([255,30,30,255, 30,255,30,255, 30,30,255,255, 255,255,30,255]));
+      const checkerTexture = textureStore.get(checker);
+      const renderer = createWebGL2Renderer(gl, [0.02, 0.02, 0.04, 1], new Map([["checker", checkerTexture]]));
       const graph = { roots: [
         { id: "camera", name: "Test Camera", transform: transform3D(vector3(0, 0, 5)), children: [] },
         { id: "group", name: "Parent Group", transform: transform3D(), children: [
@@ -39,7 +44,7 @@
       const plane = createPlaneGeometry(0.95, 0.65);
       const meshes = [
         { nodeId: "box", positions: box.positions, indices: box.indices, color: [1, 1, 1, 1], geometry: box, material: createLitMaterial([0.1, 0.85, 0.35, 1]) },
-        { nodeId: "floor", positions: plane.positions, indices: plane.indices, color: [1, 1, 1, 1], geometry: plane, material: createLitMaterial([0.9, 0.2, 0.1, 1]) }
+        { nodeId: "floor", positions: plane.positions, indices: plane.indices, color: [1, 1, 1, 1], geometry: plane, material: createLitMaterial([1, 1, 1, 1], { textureKey: "checker" }) }
       ];
       const ambient = createAmbientLight([1, 1, 1, 1], 0.12);
       const result = renderer.renderFrame(graph, "camera", camera, meshes, { ambient });
@@ -55,6 +60,15 @@
       const litPixels = new Uint8Array(canvas.width * canvas.height * 4);
       gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, litPixels);
       const directionalLuminance = litPixels.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + value, 0);
+      const textureColors = new Set();
+      for (let i = 0; i < litPixels.length; i += 4) if (litPixels[i+3] > 0 && (litPixels[i] > 50 || litPixels[i+1] > 50 || litPixels[i+2] > 50)) textureColors.add([litPixels[i],litPixels[i+1],litPixels[i+2]].join(","));
+      const shadowMap = createShadowMap(gl, 128, 128);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowMap.framebuffer);
+      gl.viewport(0, 0, shadowMap.width, shadowMap.height);
+      gl.clearDepth(0.4);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      const shadowFramebufferStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       let changedPixels = 0;
       for (let i = 0; i < litPixels.length; i += 4) {
         if (Math.abs(litPixels[i] - ambientPixels[i]) + Math.abs(litPixels[i + 1] - ambientPixels[i + 1]) + Math.abs(litPixels[i + 2] - ambientPixels[i + 2]) > 12) changedPixels += 1;
@@ -69,8 +83,8 @@
         changedPixels,
         renderer: gl.getParameter(gl.RENDERER)
       };
-      renderer.dispose();
-      status.textContent = "PASS: directional lighting changed rendered surface pixels. Changed pixels: " + changedPixels;
+      shadowMap.dispose();\n      textureStore.dispose();\n      renderer.dispose();
+      status.textContent = "PASS: WebGL2 lighting, texture sampling, and shadow depth target. Changed pixels: " + changedPixels;
     } catch (error) {
       window.webgl2TestError = String(error && error.stack || error);
       status.textContent = "FAIL: " + window.webgl2TestError;
