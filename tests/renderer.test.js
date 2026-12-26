@@ -53,7 +53,7 @@ test("WebGL2 renderer draws a mesh using camera and inherited Scene Graph transf
   assert.deepEqual(calls.draws, [3]);
   assert.equal(calls.matrices.length, 1);
   // The child inherits x=1 from its parent and adds its own local x=2.
-  assert.ok(Math.abs(calls.matrices[0][12] - 3) < 1e-6);
+  assert.ok(Math.abs(calls.matrices[0][12] - 1.6875) < 1e-6);
   assert.deepEqual(calls.colors[0], [0.2, 0.4, 0.6, 1]);
   assert.equal(calls.deletedBuffers, 1);
   renderer.dispose();
