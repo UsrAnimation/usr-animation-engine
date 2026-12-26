@@ -51,6 +51,8 @@ test("Chromium renders a real Scene Graph mesh into WebGL2 canvas pixels", async
     assert.deepEqual(result.result.renderedNodeIds, ["box", "floor"]);
     assert.ok(result.result.directionalLuminance > result.result.ambientLuminance, "Directional light should increase visible surface luminance.");
     assert.ok(result.result.changedPixels > 100, "Expected lighting to change a substantial number of real canvas pixels.");
+    assert.ok(result.result.sampledTextureColorCount >= 3, "Expected multiple sampled texture colors in real canvas pixels.");
+    assert.equal(result.result.shadowFramebufferComplete, true, "Expected a complete WebGL2 shadow depth framebuffer.");
     console.log("REAL_WEBGL2_RENDER_EVIDENCE", JSON.stringify(result.result));
   } finally {
     await browser.close();
