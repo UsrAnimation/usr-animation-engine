@@ -217,3 +217,22 @@ test("renderer uploads normal buffers and supplies lighting uniforms for lit geo
   renderer.dispose();
   assert.equal(calls.deletedBuffers,3);
 });
+
+test("renderer caches generated normals and reuses all GPU buffers across lit frames", () => {
+  const {gl,calls}=fakeWebGL();
+  const renderer=createWebGL2Renderer(gl);
+  const graph={roots:[
+    {id:"camera",name:"Camera",transform:transform3D(vector3(0,0,5)),children:[]},
+    {id:"plane",name:"Plane",transform:transform3D(),children:[]},
+  ]};
+  const positions=new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]);
+  const indices=new Uint16Array([0,1,2,0,2,3]);
+  const mesh={nodeId:"plane",positions,color:[1,1,1,1],indices,material:createLitMaterial([0.4,0.5,0.6,1])};
+  const lighting={ambient:createAmbientLight(),directional:createDirectionalLight([0,0,-1])};
+  renderer.renderFrame(graph,"camera",camera,[mesh],lighting);
+  assert.equal(calls.createdBuffers,3);
+  renderer.renderFrame(graph,"camera",camera,[mesh],lighting);
+  assert.equal(calls.createdBuffers,3);
+  renderer.dispose();
+  assert.equal(calls.deletedBuffers,3);
+});
