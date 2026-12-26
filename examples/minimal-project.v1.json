@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "id": "example-project",
+  "name": "Example Animation Project",
+  "createdAt": "2026-12-26T00:00:00.000Z",
+  "assets": [],
+  "scenes": [
+    {
+      "id": "scene-001",
+      "name": "Opening Scene",
+      "durationMs": 10000,
+      "assetIds": []
+    }
+  ]
+}
