@@ -72,7 +72,7 @@ function prepare(mesh:RenderableMesh):{positions:Float32Array;indices?:Uint16Arr
  if(!color||color.length!==4||color.some(v=>!Number.isFinite(v)||v<0||v>1))throw new RangeError("Mesh color must contain four finite values between 0 and 1.");
  const lit=material?.type==="lit";
  const normals=lit?(geometry.normals??cachedVertexNormals(geometry.positions,geometry.indices)):undefined;
- return {positions:geometry.positions,...(geometry.indices?{indices:geometry.indices}:{}),...(normals?{normals}:{}),...(material?.textureKey&&geometry.uvs?{textureKey:material.textureKey,uvs:geometry.uvs}:{}),color,lit,strength:lit?material.diffuseStrength:1,transparent:material?.transparent??false};
+ return {positions:geometry.positions,...(geometry.indices?{indices:geometry.indices}:{}),...(normals?{normals}:{}),...(material?.type==="lit"&&material.textureKey&&geometry.uvs?{textureKey:material.textureKey,uvs:geometry.uvs}:{}),color,lit,strength:lit?material.diffuseStrength:1,transparent:material?.transparent??false};
 }
 export function createWebGL2Renderer(gl:WebGL2RenderingContext,clearColor:ColorRGBA=[0,0,0,1],textures:ReadonlyMap<string,WebGLTexture>=new Map()):Renderer3D {
  if(clearColor.length!==4||clearColor.some(v=>!Number.isFinite(v)||v<0||v>1))throw new RangeError("Clear color must contain four finite values between 0 and 1.");
