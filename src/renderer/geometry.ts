@@ -4,6 +4,8 @@ export interface GeometryData {
   readonly indices?: Uint16Array;
   /** Optional per-vertex normals. Geometry builders can generate these. */
   readonly normals?: Float32Array;
+  /** Optional per-vertex UV coordinates in the 0..1 range. */
+  readonly uvs?: Float32Array;
 }
 
 export function validateGeometry(geometry: GeometryData): void {
@@ -15,6 +17,7 @@ export function validateGeometry(geometry: GeometryData): void {
       Array.from(geometry.normals).some((value) => !Number.isFinite(value)))) {
     throw new RangeError("Geometry normals must be finite XYZ values matching the position buffer.");
   }
+  if (geometry.uvs !== undefined && (!(geometry.uvs instanceof Float32Array) || geometry.uvs.length !== (geometry.positions.length / 3) * 2 || Array.from(geometry.uvs).some(v => !Number.isFinite(v) || v < 0 || v > 1))) throw new RangeError("Geometry UVs must contain two finite 0..1 values per vertex.");
   if (geometry.indices !== undefined) {
     if (!(geometry.indices instanceof Uint16Array) || geometry.indices.length < 3 || geometry.indices.length % 3 !== 0) throw new RangeError("Geometry indices must contain complete Uint16 triangles.");
     const vertexCount = geometry.positions.length / 3;
@@ -52,7 +55,7 @@ export function createPlaneGeometry(width = 1, height = 1): GeometryData {
   const x = width / 2, y = height / 2;
   const positions = new Float32Array([-x,-y,0, x,-y,0, x,y,0, -x,y,0]);
   const indices = new Uint16Array([0,1,2, 0,2,3]);
-  return { positions, indices, normals: computeVertexNormals(positions, indices) };
+  return { positions, indices, normals: computeVertexNormals(positions, indices), uvs:new Float32Array([0,0,1,0,1,1,0,1]) };
 }
 
 export function createBoxGeometry(width = 1, height = 1, depth = 1): GeometryData {
@@ -69,11 +72,11 @@ export function createBoxGeometry(width = 1, height = 1, depth = 1): GeometryDat
   const values:number[]=[];
   for(let face=0;face<6;face++){const s=face*4;values.push(s,s+1,s+2,s,s+2,s+3);}
   const indices=new Uint16Array(values);
-  return {positions,indices,normals:computeVertexNormals(positions,indices)};
+  return {positions,indices,normals:computeVertexNormals(positions,indices),uvs:new Float32Array(Array.from({length:6},()=>[0,0,1,0,1,1,0,1]).flat())};
 }
 
 export function createTriangleGeometry(size = 1): GeometryData {
   if (!Number.isFinite(size) || size <= 0) throw new RangeError("Triangle size must be positive.");
   const h=size/2, positions=new Float32Array([-h,-h,0,h,-h,0,0,h,0]), indices=new Uint16Array([0,1,2]);
-  return {positions,indices,normals:computeVertexNormals(positions,indices)};
+  return {positions,indices,normals:computeVertexNormals(positions,indices),uvs:new Float32Array([0,0,1,0,0.5,1])};
 }
