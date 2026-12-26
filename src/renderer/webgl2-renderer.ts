@@ -4,6 +4,10 @@
  * This is a real GPU rendering path for colored triangle meshes. Scene Graph
  * world matrices and the selected camera's world matrix are evaluated for
  * every frame; geometry remains local to its Scene Graph node.
+ *
+ * GPU vertex buffers are retained by stable Scene Graph node ID and reused
+ * across frames. This avoids creating and deleting a WebGL resource for every
+ * draw, which is important when the scene grows beyond a single test mesh.
  */
 import type { Camera3D } from "../camera/camera-3d.js";
 import { cameraViewMatrix, perspectiveMatrix } from "../camera/camera-3d.js";
@@ -85,7 +89,9 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
 }
 
 function validateMesh(mesh: RenderableMesh): void {
-  if (!mesh.nodeId.trim()) throw new TypeError("Renderable mesh nodeId must not be empty.");
+  if (typeof mesh.nodeId !== "string" || !mesh.nodeId.trim()) {
+    throw new TypeError("Renderable mesh nodeId must not be empty.");
+  }
   if (!(mesh.positions instanceof Float32Array) || mesh.positions.length < 9 || mesh.positions.length % 3 !== 0) {
     throw new RangeError("Mesh positions must contain at least three XYZ vertices.");
   }
@@ -114,14 +120,30 @@ export function createWebGL2Renderer(
     throw new Error("WebGL shader program is missing a required attribute or uniform.");
   }
 
+  const buffers = new Map<string, WebGLBuffer>();
   let disposed = false;
+
   return {
     renderFrame(graph, cameraNodeId, camera, meshes) {
       if (disposed) throw new Error("Renderer has been disposed.");
+
+      // Evaluate and validate the complete frame before issuing draw calls.
       const evaluated = evaluateSceneGraph(graph);
       const cameraNode = evaluated.find((node) => node.id === cameraNodeId);
       if (!cameraNode) throw new RangeError(`Camera node not found in Scene Graph: ${cameraNodeId}`);
       const nodes = new Map(evaluated.map((node) => [node.id, node]));
+      const seenNodeIds = new Set<string>();
+      for (const mesh of meshes) {
+        validateMesh(mesh);
+        if (!nodes.has(mesh.nodeId)) {
+          throw new RangeError(`Mesh references unknown Scene Graph node: ${mesh.nodeId}`);
+        }
+        if (seenNodeIds.has(mesh.nodeId)) {
+          throw new RangeError(`Only one mesh per Scene Graph node is supported: ${mesh.nodeId}`);
+        }
+        seenNodeIds.add(mesh.nodeId);
+      }
+
       const view = cameraViewMatrix(cameraNode.worldMatrix);
       const projection = perspectiveMatrix(camera.projection);
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -133,32 +155,33 @@ export function createWebGL2Renderer(
 
       const renderedNodeIds: string[] = [];
       for (const mesh of meshes) {
-        validateMesh(mesh);
-        const node = nodes.get(mesh.nodeId);
-        if (!node) throw new RangeError(`Mesh references unknown Scene Graph node: ${mesh.nodeId}`);
-        const buffer = gl.createBuffer();
-        if (!buffer) throw new Error(`WebGL could not allocate a vertex buffer for node ${mesh.nodeId}.`);
-        try {
-          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-          gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
-          gl.enableVertexAttribArray(positionLocation);
-          gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
-          const modelViewProjection: Matrix4 = multiplyMatrix4(
-            projection,
-            multiplyMatrix4(view, node.worldMatrix),
-          );
-          gl.uniformMatrix4fv(mvpLocation, false, new Float32Array(modelViewProjection));
-          gl.uniform4f(colorLocation, mesh.color[0], mesh.color[1], mesh.color[2], mesh.color[3]);
-          gl.drawArrays(gl.TRIANGLES, 0, mesh.positions.length / 3);
-          renderedNodeIds.push(mesh.nodeId);
-        } finally {
-          gl.deleteBuffer(buffer);
+        const node = nodes.get(mesh.nodeId)!;
+        let buffer = buffers.get(mesh.nodeId);
+        if (!buffer) {
+          buffer = gl.createBuffer() ?? undefined;
+          if (!buffer) throw new Error(`WebGL could not allocate a vertex buffer for node ${mesh.nodeId}.`);
+          buffers.set(mesh.nodeId, buffer);
         }
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
+        const modelViewProjection: Matrix4 = multiplyMatrix4(
+          projection,
+          multiplyMatrix4(view, node.worldMatrix),
+        );
+        gl.uniformMatrix4fv(mvpLocation, false, new Float32Array(modelViewProjection));
+        gl.uniform4f(colorLocation, mesh.color[0], mesh.color[1], mesh.color[2], mesh.color[3]);
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.positions.length / 3);
+        renderedNodeIds.push(mesh.nodeId);
       }
       return { drawCalls: renderedNodeIds.length, renderedNodeIds };
     },
     dispose() {
       if (!disposed) {
+        for (const buffer of buffers.values()) gl.deleteBuffer(buffer);
+        buffers.clear();
         gl.deleteProgram(program);
         disposed = true;
       }
