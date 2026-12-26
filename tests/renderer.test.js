@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createWebGL2Renderer } from "../dist/renderer/webgl2-renderer.js";
-import { createBoxGeometry, createPlaneGeometry, createTriangleGeometry, validateGeometry } from "../dist/renderer/geometry.js";
-import { createUnlitMaterial, validateMaterial } from "../dist/renderer/material.js";
+import { computeVertexNormals, createBoxGeometry, createPlaneGeometry, createTriangleGeometry, validateGeometry } from "../dist/renderer/geometry.js";
+import { createLitMaterial, createUnlitMaterial, validateMaterial } from "../dist/renderer/material.js";
+import { createAmbientLight, createDirectionalLight, validateLighting } from "../dist/renderer/lighting.js";
 import { camera3D } from "../dist/camera/index.js";
 import { transform3D } from "../dist/math/index.js";
 import { vector3 } from "../dist/math/index.js";
@@ -21,7 +22,7 @@ function fakeWebGL(overrides = {}) {
     deleteShader: () => {},
     createProgram: () => ({ id: ++nextId }), attachShader: () => {}, linkProgram: () => {},
     getProgramParameter: () => true, getProgramInfoLog: () => "", deleteProgram: () => { calls.deletedPrograms += 1; },
-    getAttribLocation: () => 0, getUniformLocation: () => ({}),
+    getAttribLocation: (_program, name) => name === "aNormal" ? 1 : 0, getUniformLocation: () => ({}), uniformMatrix3fv: () => {}, uniform1i: () => {}, uniform1f: () => {}, uniform3f: () => {},
     viewport: () => {}, clearColor: () => {}, clearDepth: () => {}, enable: () => {}, clear: () => {},
     useProgram: () => {}, createBuffer: () => { calls.createdBuffers += 1; return { id: ++nextId }; }, bindBuffer: () => {}, bufferData: (_target, _data, usage) => calls.bufferUsages.push(usage),
     enableVertexAttribArray: () => {}, vertexAttribPointer: () => {},
@@ -175,4 +176,44 @@ test("renderer draws indexed geometry with a modular material and releases both 
   assert.equal(calls.createdBuffers, 2);
   renderer.dispose();
   assert.equal(calls.deletedBuffers, 2);
+});
+
+test("geometry generates normalized surface normals and rejects degenerate triangles", () => {
+  const plane=createPlaneGeometry(2,2);
+  assert.equal(plane.normals.length,plane.positions.length);
+  for(let i=2;i<plane.normals.length;i+=3) assert.ok(Math.abs(plane.normals[i]-1)<1e-6);
+  const box=createBoxGeometry();
+  assert.equal(box.normals.length,box.positions.length);
+  assert.ok(Math.abs(box.normals[2]-1)<1e-6);
+  assert.throws(()=>computeVertexNormals(new Float32Array([0,0,0,1,1,1,2,2,2])),/degenerate/);
+});
+
+test("lit material validates diffuse response and lighting validates normalized directions", () => {
+  const material=createLitMaterial([0.7,0.6,0.5,1],{diffuseStrength:1.5});
+  validateMaterial(material);
+  assert.equal(material.type,"lit");
+  assert.equal(material.diffuseStrength,1.5);
+  assert.throws(()=>createLitMaterial([1,1,1,1],{diffuseStrength:5}),/diffuseStrength/);
+  const ambient=createAmbientLight([1,1,1,1],0.2);
+  const directional=createDirectionalLight([0,0,-4],[1,0.9,0.8,1],1.2);
+  assert.deepEqual(directional.direction,[0,0,-1]);
+  validateLighting({ambient,directional});
+  assert.throws(()=>createDirectionalLight([0,0,0]),/non-zero/);
+});
+
+test("renderer uploads normal buffers and supplies lighting uniforms for lit geometry", () => {
+  const {gl,calls}=fakeWebGL();
+  const renderer=createWebGL2Renderer(gl);
+  const graph={roots:[
+    {id:"camera",name:"Camera",transform:transform3D(vector3(0,0,5)),children:[]},
+    {id:"box",name:"Box",transform:transform3D(),children:[]},
+  ]};
+  const geometry=createBoxGeometry();
+  const result=renderer.renderFrame(graph,"camera",camera,[{
+    nodeId:"box",positions:geometry.positions,color:[1,1,1,1],geometry,material:createLitMaterial([0.8,0.7,0.6,1]),
+  }],{ambient:createAmbientLight(),directional:createDirectionalLight([0,0,-1])});
+  assert.deepEqual(result.renderedNodeIds,["box"]);
+  assert.equal(calls.createdBuffers,3);
+  renderer.dispose();
+  assert.equal(calls.deletedBuffers,3);
 });
