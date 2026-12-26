@@ -81,9 +81,9 @@ export function createWebGL2Renderer(gl:WebGL2RenderingContext,clearColor:ColorR
   const prepared=meshes.map(mesh=>{const p=prepare(mesh);if(!nodes.has(mesh.nodeId))throw new RangeError("Mesh references unknown Scene Graph node: "+mesh.nodeId);if(seen.has(mesh.nodeId))throw new RangeError("Only one mesh per Scene Graph node is supported: "+mesh.nodeId);seen.add(mesh.nodeId);if(p.lit&&!p.normals)throw new RangeError("Lit mesh requires vertex normals.");return {mesh,...p};});
   const view=cameraViewMatrix(cameraNode.worldMatrix),projection=perspectiveMatrix(camera.projection);
   const ambient=lighting.ambient,dir=lighting.directional;
-  const ambientColor=ambient?[ambient.color[0]*ambient.intensity,ambient.color[1]*ambient.intensity,ambient.color[2]*ambient.intensity]:[0.2,0.2,0.2];
-  const dirColor=dir?[dir.color[0]*dir.intensity,dir.color[1]*dir.intensity,dir.color[2]*dir.intensity]:[0,0,0];
-  const dirDirection=dir?dir.direction:[0,-1,0];
+  const ambientColor:[number,number,number]=ambient?[ambient.color[0]*ambient.intensity,ambient.color[1]*ambient.intensity,ambient.color[2]*ambient.intensity]:[0.2,0.2,0.2];
+  const dirColor:[number,number,number]=dir?[dir.color[0]*dir.intensity,dir.color[1]*dir.intensity,dir.color[2]*dir.intensity]:[0,0,0];
+  const dirDirection:[number,number,number]=dir?[...dir.direction]:[0,-1,0];
   gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.clearColor(...clearColor);gl.clearDepth(1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
   const rendered:string[]=[];
   for(const item of prepared){
