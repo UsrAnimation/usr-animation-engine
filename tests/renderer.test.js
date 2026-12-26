@@ -58,12 +58,12 @@ test("WebGL2 renderer draws a mesh using camera and inherited Scene Graph transf
   assert.ok(Math.abs(calls.matrices[0][12] - 1.6875) < 1e-6);
   assert.deepEqual(calls.colors[0], [0.2, 0.4, 0.6, 1]);
   assert.equal(calls.createdBuffers, 1);
-  assert.deepEqual(calls.bufferUsages, [gl.DYNAMIC_DRAW]);
+  assert.deepEqual(calls.bufferUsages, [gl.STATIC_DRAW]);
   renderer.renderFrame(graph, "camera", camera, [{
     nodeId: "triangle", positions: triangle, color: [0.2, 0.4, 0.6, 1],
   }]);
   assert.equal(calls.createdBuffers, 1);
-  assert.deepEqual(calls.bufferUsages, [gl.DYNAMIC_DRAW, gl.DYNAMIC_DRAW]);
+  assert.deepEqual(calls.bufferUsages, [gl.STATIC_DRAW]);
   renderer.dispose();
   assert.equal(calls.deletedBuffers, 1);
   assert.equal(calls.deletedPrograms, 1);
