@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTextureData, createTextureStore, validateTextureData } from "../dist/renderer/texture.js";
 import { createShadowMap } from "../dist/renderer/shadow-map.js";
+import { createPlaneGeometry, createBoxGeometry, validateGeometry } from "../dist/renderer/geometry.js";
+import { createLitMaterial, validateMaterial } from "../dist/renderer/material.js";
 
 function textureGL(overrides={}) {
   const calls={created:0,deleted:0,uploads:0,framebuffers:0};
@@ -58,4 +60,17 @@ test("shadow map rejects incomplete framebuffers without leaking depth textures"
   const {gl,calls}=textureGL({checkFramebufferStatus:()=>99});
   assert.throws(()=>createShadowMap(gl,64,64),/incomplete/);
   assert.equal(calls.deleted,1);
+});
+
+test("primitive geometry supplies validated UV coordinates and lit material keeps texture key",()=>{
+  for(const geometry of [createPlaneGeometry(),createBoxGeometry()]) {
+    validateGeometry(geometry);
+    assert.equal(geometry.uvs.length,(geometry.positions.length/3)*2);
+    assert.ok(Array.from(geometry.uvs).every(value=>value>=0&&value<=1));
+  }
+  const material=createLitMaterial([1,1,1,1],{textureKey:"atlas"});
+  validateMaterial(material);
+  assert.equal(material.textureKey,"atlas");
+  assert.throws(()=>createLitMaterial([1,1,1,1],{textureKey:"  "}),/Texture key/);
+  assert.throws(()=>validateGeometry({positions:new Float32Array([0,0,0,1,0,0,0,1,0]),uvs:new Float32Array([0,0,1,0])}),/UVs/);
 });
