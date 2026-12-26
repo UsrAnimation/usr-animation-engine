@@ -81,9 +81,14 @@
         ambientLuminance,
         directionalLuminance,
         changedPixels,
+        sampledTextureColorCount: textureColors.size,
+        shadowFramebufferStatus,
+        shadowFramebufferComplete: shadowFramebufferStatus === gl.FRAMEBUFFER_COMPLETE,
         renderer: gl.getParameter(gl.RENDERER)
       };
-      shadowMap.dispose();\n      textureStore.dispose();\n      renderer.dispose();
+      shadowMap.dispose();
+      textureStore.dispose();
+      renderer.dispose();
       status.textContent = "PASS: WebGL2 lighting, texture sampling, and shadow depth target. Changed pixels: " + changedPixels;
     } catch (error) {
       window.webgl2TestError = String(error && error.stack || error);
