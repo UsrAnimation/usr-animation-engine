@@ -30,16 +30,19 @@ export function computeVertexNormals(positions: Float32Array, indices?: Uint16Ar
   if (order.length < 3 || order.length % 3 !== 0 || order.some(i => i < 0 || i >= count)) throw new RangeError("Normal generation requires valid triangle indices.");
   const normals = new Float32Array(positions.length);
   for (let i = 0; i < order.length; i += 3) {
-    const a = order[i] * 3, b = order[i + 1] * 3, c = order[i + 2] * 3;
-    const abx = positions[b] - positions[a], aby = positions[b + 1] - positions[a + 1], abz = positions[b + 2] - positions[a + 2];
-    const acx = positions[c] - positions[a], acy = positions[c + 1] - positions[a + 1], acz = positions[c + 2] - positions[a + 2];
-    const nx = aby * acz - abz * acy, ny = abz * acx - abx * acz, nz = abx * acy - aby * acx;
-    for (const v of [a, b, c]) { normals[v] += nx; normals[v + 1] += ny; normals[v + 2] += nz; }
+    const ia=order[i]!, ib=order[i+1]!, ic=order[i+2]!;
+    const a=ia*3,b=ib*3,c=ic*3;
+    const abx=positions[b]!-positions[a]!, aby=positions[b+1]!-positions[a+1]!, abz=positions[b+2]!-positions[a+2]!;
+    const acx=positions[c]!-positions[a]!, acy=positions[c+1]!-positions[a+1]!, acz=positions[c+2]!-positions[a+2]!;
+    const nx=aby*acz-abz*acy, ny=abz*acx-abx*acz, nz=abx*acy-aby*acx;
+    for (const v of [a,b,c]) {
+      normals[v]=normals[v]!+nx; normals[v+1]=normals[v+1]!+ny; normals[v+2]=normals[v+2]!+nz;
+    }
   }
-  for (let i = 0; i < normals.length; i += 3) {
-    const length = Math.hypot(normals[i], normals[i + 1], normals[i + 2]);
-    if (length < 1e-12) throw new RangeError("Cannot generate a normal for a degenerate vertex.");
-    normals[i] /= length; normals[i + 1] /= length; normals[i + 2] /= length;
+  for (let i=0;i<normals.length;i+=3) {
+    const nx=normals[i]!,ny=normals[i+1]!,nz=normals[i+2]!,length=Math.hypot(nx,ny,nz);
+    if(length<1e-12)throw new RangeError("Cannot generate a normal for a degenerate vertex.");
+    normals[i]=nx/length;normals[i+1]=ny/length;normals[i+2]=nz/length;
   }
   return normals;
 }
