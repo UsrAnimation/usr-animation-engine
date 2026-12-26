@@ -34,7 +34,7 @@ export function directionalLightViewProjection(direction:Vector3,target:Vector3,
   const f=1/extent,nf=1/(near-far);
   const projection:Matrix4=[f,0,0,0,0,f,0,0,0,0,2*nf,0,0,0,(far+near)*nf,1];
   const out=new Array<number>(16).fill(0);
-  for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)out[col*4+row]+=projection[k*4+row]!*view[col*4+k]!;
+  for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)out[col*4+row]=out[col*4+row]!+projection[k*4+row]!*view[col*4+k]!;
   return out;
 }
 /** Executes a real depth-only draw pass for Scene Graph world-space caster meshes. */
@@ -56,7 +56,7 @@ export function renderShadowDepthPass(gl:WebGL2RenderingContext,map:ShadowMap,ca
       if(caster.worldMatrix.length!==16||caster.positions.length<9)throw new RangeError("Invalid shadow caster geometry or transform.");
       const buffer=gl.createBuffer();if(!buffer)throw new Error("Unable to allocate shadow vertex buffer.");buffers.push(buffer);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,caster.positions,gl.STATIC_DRAW);gl.enableVertexAttribArray(attrib);gl.vertexAttribPointer(attrib,3,gl.FLOAT,false,0,0);
-      const mvp=new Array<number>(16).fill(0);for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)mvp[col*4+row]+=lightViewProjection[k*4+row]!*caster.worldMatrix[col*4+k]!;
+      const mvp=new Array<number>(16).fill(0);for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)mvp[col*4+row]=mvp[col*4+row]!+lightViewProjection[k*4+row]!*caster.worldMatrix[col*4+k]!;
       gl.uniformMatrix4fv(loc,false,new Float32Array(mvp));
       if(caster.indices){const index=gl.createBuffer();if(!index)throw new Error("Unable to allocate shadow index buffer.");buffers.push(index);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,caster.indices,gl.STATIC_DRAW);gl.drawElements(gl.TRIANGLES,caster.indices.length,gl.UNSIGNED_SHORT,0);}
       else gl.drawArrays(gl.TRIANGLES,0,caster.positions.length/3);
