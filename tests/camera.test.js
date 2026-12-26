@@ -26,7 +26,7 @@ test("camera translation is inverted in view space", () => {
 test("camera rotation is inverted in view space", () => {
   const world = cameraLocalMatrix(camera3D(transform3D(vector3(), vector3(0, Math.PI / 2, 0)), projection));
   const originInView = transformPoint3(cameraViewMatrix(world), vector3(0, 0, -2));
-  close(originInView.x, -2);
+  close(originInView.x, 2);
   close(originInView.z, 0);
 });
 
