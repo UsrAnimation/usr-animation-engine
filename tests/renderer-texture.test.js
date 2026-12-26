@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createTextureData, createTextureStore, validateTextureData } from "../dist/renderer/texture.js";
 import { createShadowMap } from "../dist/renderer/shadow-map.js";
 import { createPlaneGeometry, createBoxGeometry, validateGeometry } from "../dist/renderer/geometry.js";
-import { createLitMaterial, validateMaterial } from "../dist/renderer/material.js";
+import { createLitMaterial, createUnlitMaterial, validateMaterial } from "../dist/renderer/material.js";
 
 function textureGL(overrides={}) {
   const calls={created:0,deleted:0,uploads:0,framebuffers:0};
@@ -72,5 +72,8 @@ test("primitive geometry supplies validated UV coordinates and lit material keep
   validateMaterial(material);
   assert.equal(material.textureKey,"atlas");
   assert.throws(()=>createLitMaterial([1,1,1,1],{textureKey:"  "}),/Texture key/);
+  const unlit=createUnlitMaterial([1,1,1,1],{textureKey:"sprite-atlas"});
+  validateMaterial(unlit);
+  assert.equal(unlit.textureKey,"sprite-atlas");
   assert.throws(()=>validateGeometry({positions:new Float32Array([0,0,0,1,0,0,0,1,0]),uvs:new Float32Array([0,0,1,0])}),/UVs/);
 });
