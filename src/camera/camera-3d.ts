@@ -70,11 +70,11 @@ export function invertMatrix4(matrix: Matrix4): Matrix4 {
     if (Math.abs(rows[pivot]![column]!) < 1e-12) throw new RangeError("Matrix must be invertible.");
     [rows[column], rows[pivot]] = [rows[pivot]!, rows[column]!];
     const divisor = rows[column]![column]!;
-    for (let index = 0; index < 8; index += 1) rows[column]![index] /= divisor;
+    for (let index = 0; index < 8; index += 1) rows[column]![index] = rows[column]![index]! / divisor;
     for (let row = 0; row < 4; row += 1) {
       if (row === column) continue;
       const factor = rows[row]![column]!;
-      for (let index = 0; index < 8; index += 1) rows[row]![index] -= factor * rows[column]![index]!;
+      for (let index = 0; index < 8; index += 1) rows[row]![index] = rows[row]![index]! - factor * rows[column]![index]!;
     }
   }
   const result = new Array<number>(16);
