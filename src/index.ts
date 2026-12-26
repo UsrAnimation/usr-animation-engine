@@ -1,0 +1,8 @@
+/**
+ * Public entry point for Usr Animation Engine.
+ *
+ * Keep this package independent from any AI provider, user interface,
+ * rendering framework, and hosting platform.
+ */
+export const ENGINE_NAME = "Usr Animation Engine";
+export const ENGINE_VERSION = "0.1.0";
