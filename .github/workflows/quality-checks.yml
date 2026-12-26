@@ -7,6 +7,8 @@ on:
       - "foundation/**"
       - "contracts/**"
       - "planning/**"
+      - "development/**"
+      - "setup/**"
   pull_request:
   workflow_dispatch:
 
