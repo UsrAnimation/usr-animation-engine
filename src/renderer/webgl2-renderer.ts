@@ -48,7 +48,7 @@ function createProgram(gl:WebGL2RenderingContext):WebGLProgram {
  return program;
 }
 function normalMatrix(world:Matrix4):Float32Array {
- const a=world[0],b=world[4],c=world[8],d=world[1],e=world[5],f=world[9],g=world[2],h=world[6],i=world[10];
+ const a=world[0]!,b=world[4]!,c=world[8]!,d=world[1]!,e=world[5]!,f=world[9]!,g=world[2]!,h=world[6]!,i=world[10]!;
  const A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,det=a*A+b*B+c*C;
  if(!Number.isFinite(det)||Math.abs(det)<1e-12)throw new RangeError("Cannot calculate normal matrix for a singular world transform.");
  const inv=1/det;
