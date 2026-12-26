@@ -25,7 +25,7 @@ function fakeWebGL(overrides = {}) {
     getAttribLocation: (_program, name) => name === "aNormal" ? 1 : 0, getUniformLocation: () => ({}), uniformMatrix3fv: () => {}, uniform1i: () => {}, uniform1f: () => {}, uniform3f: () => {},
     viewport: () => {}, clearColor: () => {}, clearDepth: () => {}, enable: () => {}, clear: () => {},
     useProgram: () => {}, createBuffer: () => { calls.createdBuffers += 1; return { id: ++nextId }; }, bindBuffer: () => {}, bufferData: (_target, _data, usage) => calls.bufferUsages.push(usage),
-    enableVertexAttribArray: () => {}, vertexAttribPointer: () => {},
+    enableVertexAttribArray: () => {}, disableVertexAttribArray: () => {}, vertexAttribPointer: () => {},
     uniformMatrix4fv: (_location, _transpose, matrix) => calls.matrices.push(Array.from(matrix)),
     uniform4f: (_location, ...color) => calls.colors.push(color),
     drawArrays: (_mode, _first, count) => calls.draws.push(count), drawElements: (_mode, count) => calls.draws.push(count), blendFunc: () => {}, disable: () => {},
