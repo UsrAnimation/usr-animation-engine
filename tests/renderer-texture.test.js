@@ -4,6 +4,8 @@ import { createTextureData, createTextureStore, validateTextureData } from "../d
 import { createShadowMap } from "../dist/renderer/shadow-map.js";
 import { createPlaneGeometry, createBoxGeometry, validateGeometry } from "../dist/renderer/geometry.js";
 import { createLitMaterial, createUnlitMaterial, validateMaterial } from "../dist/renderer/material.js";
+import { createTextureAtlasRegion, mapAtlasUV } from "../dist/renderer/texture.js";
+import { directionalLightViewProjection } from "../dist/renderer/shadow-map.js";
 
 function textureGL(overrides={}) {
   const calls={created:0,deleted:0,uploads:0,framebuffers:0};
@@ -76,4 +78,19 @@ test("primitive geometry supplies validated UV coordinates and lit material keep
   validateMaterial(unlit);
   assert.equal(unlit.textureKey,"sprite-atlas");
   assert.throws(()=>validateGeometry({positions:new Float32Array([0,0,0,1,0,0,0,1,0]),uvs:new Float32Array([0,0,1,0])}),/UVs/);
+});
+
+test("texture atlas regions map local UV coordinates into atlas space",()=>{
+  const region=createTextureAtlasRegion(16,8,32,16,64,32);
+  assert.deepEqual(mapAtlasUV([0,0],region),[0.25,0.25]);
+  assert.deepEqual(mapAtlasUV([1,1],region),[0.75,0.75]);
+  assert.throws(()=>createTextureAtlasRegion(60,0,8,8,64,64),/fit inside/);
+  assert.throws(()=>mapAtlasUV([2,0],region),/0..1/);
+});
+
+test("directional shadow camera returns a finite light-space matrix",()=>{
+  const matrix=directionalLightViewProjection({x:0,y:-1,z:-1},{x:0,y:0,z:0},5,0.1,50);
+  assert.equal(matrix.length,16);
+  assert.ok(matrix.every(Number.isFinite));
+  assert.throws(()=>directionalLightViewProjection({x:0,y:0,z:0},{x:0,y:0,z:0}),/non-zero/);
 });
