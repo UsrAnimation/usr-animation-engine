@@ -12,3 +12,4 @@ export * from "./timeline/index.js";
 export * from "./math/index.js";
 export * from "./scene/index.js";
 export * from "./camera/index.js";
+export * from "./renderer/index.js";
