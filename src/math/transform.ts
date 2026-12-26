@@ -59,7 +59,7 @@ function sampleComponent(
   axis: "x" | "y" | "z",
 ): number {
   const numericTrack: NumericTrack = {
-    easing: track.easing,
+    ...(track.easing === undefined ? {} : { easing: track.easing }),
     keyframes: track.keyframes.map((keyframe) => ({
       atMs: keyframe.atMs,
       value: keyframe.value[group][axis],
