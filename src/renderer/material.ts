@@ -6,28 +6,32 @@ export interface UnlitMaterial {
   readonly opacity: number;
   readonly transparent: boolean;
 }
-
-/** Provider-neutral, serializable-friendly unlit material for the first renderer tier. */
-export function createUnlitMaterial(
-  baseColor: ColorRGBA = [1, 1, 1, 1],
-  options: { opacity?: number; transparent?: boolean } = {},
-): UnlitMaterial {
-  const opacity = options.opacity ?? 1;
-  if (baseColor.length !== 4 || baseColor.some((value) => !Number.isFinite(value) || value < 0 || value > 1)) {
-    throw new RangeError("Material baseColor must contain four finite values between 0 and 1.");
-  }
-  if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-    throw new RangeError("Material opacity must be between 0 and 1.");
-  }
-  return {
-    type: "unlit",
-    baseColor: [baseColor[0], baseColor[1], baseColor[2], baseColor[3]],
-    opacity,
-    transparent: options.transparent ?? opacity < 1,
-  };
+export interface LitMaterial {
+  readonly type: "lit";
+  readonly baseColor: ColorRGBA;
+  readonly opacity: number;
+  readonly transparent: boolean;
+  /** Scales the diffuse response; 1 is the neutral default. */
+  readonly diffuseStrength: number;
 }
+export type Material = UnlitMaterial | LitMaterial;
 
-export function validateMaterial(material: UnlitMaterial): void {
-  if (!material || material.type !== "unlit") throw new TypeError("Unsupported material type.");
-  createUnlitMaterial(material.baseColor, { opacity: material.opacity, transparent: material.transparent });
+function validateColor(color: ColorRGBA): void {
+  if (!color || color.length !== 4 || color.some(v => !Number.isFinite(v) || v < 0 || v > 1)) throw new RangeError("Material baseColor must contain four finite values between 0 and 1.");
+}
+export function createUnlitMaterial(baseColor: ColorRGBA = [1,1,1,1], options:{opacity?:number;transparent?:boolean}={}):UnlitMaterial {
+  const opacity=options.opacity??1; validateColor(baseColor);
+  if(!Number.isFinite(opacity)||opacity<0||opacity>1)throw new RangeError("Material opacity must be between 0 and 1.");
+  return {type:"unlit",baseColor:[...baseColor] as ColorRGBA,opacity,transparent:options.transparent??opacity<1};
+}
+export function createLitMaterial(baseColor:ColorRGBA=[1,1,1,1],options:{opacity?:number;transparent?:boolean;diffuseStrength?:number}={}):LitMaterial {
+  const opacity=options.opacity??1,diffuseStrength=options.diffuseStrength??1;validateColor(baseColor);
+  if(!Number.isFinite(opacity)||opacity<0||opacity>1)throw new RangeError("Material opacity must be between 0 and 1.");
+  if(!Number.isFinite(diffuseStrength)||diffuseStrength<0||diffuseStrength>4)throw new RangeError("Material diffuseStrength must be between 0 and 4.");
+  return {type:"lit",baseColor:[...baseColor] as ColorRGBA,opacity,transparent:options.transparent??opacity<1,diffuseStrength};
+}
+export function validateMaterial(material:Material):void {
+  if(!material||(material.type!=="unlit"&&material.type!=="lit"))throw new TypeError("Unsupported material type.");
+  if(material.type==="lit")createLitMaterial(material.baseColor,{opacity:material.opacity,transparent:material.transparent,diffuseStrength:material.diffuseStrength});
+  else createUnlitMaterial(material.baseColor,{opacity:material.opacity,transparent:material.transparent});
 }
