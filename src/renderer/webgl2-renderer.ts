@@ -26,7 +26,8 @@ in vec3 vNormal; in vec2 vUv; uniform vec4 uColor; uniform int uLightingEnabled;
 uniform vec3 uAmbientColor; uniform vec3 uDirectionalColor; uniform vec3 uDirectionalDirection; uniform float uDiffuseStrength;
 out vec4 outColor;
 void main(){
- vec4 texel=uTextureEnabled==1?texture(uTexture,vUv):vec4(1.0);\n vec3 base=uColor.rgb*texel.rgb;
+ vec4 texel=uTextureEnabled==1?texture(uTexture,vUv):vec4(1.0);
+ vec3 base=uColor.rgb*texel.rgb;
  if(uLightingEnabled==1){
   vec3 n=normalize(vNormal); float diffuse=max(dot(n,normalize(-uDirectionalDirection)),0.0);
   vec3 illumination=uAmbientColor+uDirectionalColor*diffuse*uDiffuseStrength;
@@ -102,12 +103,14 @@ export function createWebGL2Renderer(gl:WebGL2RenderingContext,clearColor:ColorR
     gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,item.positions,gl.STATIC_DRAW);
     let nb:WebGLBuffer|undefined,ub:WebGLBuffer|undefined,ib:WebGLBuffer|undefined;
     if(item.normals){nb=gl.createBuffer()??undefined;if(!nb){gl.deleteBuffer(vb);throw new Error("WebGL could not allocate normal buffer.");}gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,item.normals,gl.STATIC_DRAW);}
-    if(item.uvs){ub=gl.createBuffer()??undefined;if(!ub){gl.deleteBuffer(vb);if(nb)gl.deleteBuffer(nb);throw new Error("WebGL could not allocate UV buffer.");}gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,item.uvs,gl.STATIC_DRAW);}\n    if(item.indices){ib=gl.createBuffer()??undefined;if(!ib){gl.deleteBuffer(vb);if(nb)gl.deleteBuffer(nb);if(ub)gl.deleteBuffer(ub);throw new Error("WebGL could not allocate index buffer.");}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,item.indices,gl.STATIC_DRAW);}
+    if(item.uvs){ub=gl.createBuffer()??undefined;if(!ub){gl.deleteBuffer(vb);if(nb)gl.deleteBuffer(nb);throw new Error("WebGL could not allocate UV buffer.");}gl.bindBuffer(gl.ARRAY_BUFFER,ub);gl.bufferData(gl.ARRAY_BUFFER,item.uvs,gl.STATIC_DRAW);}
+    if(item.indices){ib=gl.createBuffer()??undefined;if(!ib){gl.deleteBuffer(vb);if(nb)gl.deleteBuffer(nb);if(ub)gl.deleteBuffer(ub);throw new Error("WebGL could not allocate index buffer.");}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,item.indices,gl.STATIC_DRAW);}
     r={vertexBuffer:vb,...(nb?{normalBuffer:nb}:{}),...(ub?{uvBuffer:ub}:{}),...(ib?{indexBuffer:ib}:{}),positions:item.positions,...(item.indices?{indices:item.indices}:{}),...(item.normals?{normals:item.normals}:{}),...(item.uvs?{uvs:item.uvs}:{})};resources.set(item.mesh.nodeId,r);
    }
    gl.bindBuffer(gl.ARRAY_BUFFER,r.vertexBuffer);gl.enableVertexAttribArray(positionLoc);gl.vertexAttribPointer(positionLoc,3,gl.FLOAT,false,0,0);
    if(r.normalBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,r.normalBuffer);gl.enableVertexAttribArray(normalLoc);gl.vertexAttribPointer(normalLoc,3,gl.FLOAT,false,0,0);}else gl.disableVertexAttribArray(normalLoc);
-   if(r.uvBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,r.uvBuffer);gl.enableVertexAttribArray(uvLoc);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);}else gl.disableVertexAttribArray(uvLoc);\n   if(r.indexBuffer)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,r.indexBuffer);
+   if(r.uvBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,r.uvBuffer);gl.enableVertexAttribArray(uvLoc);gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,0,0);}else gl.disableVertexAttribArray(uvLoc);
+   if(r.indexBuffer)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,r.indexBuffer);
    const world=nodes.get(item.mesh.nodeId)!.worldMatrix,mvp:Matrix4=multiplyMatrix4(projection,multiplyMatrix4(view,world));
    gl.uniformMatrix4fv(mvpLoc,false,new Float32Array(mvp));gl.uniformMatrix3fv(normalMatrixLoc,false,normalMatrix(world));
    gl.uniform4f(colorLoc,...item.color);gl.uniform1i(lightingLoc,item.lit?1:0);gl.uniform3f(ambientLoc,...ambientColor);gl.uniform3f(directionalLoc,...dirColor);gl.uniform3f(directionLoc,...dirDirection);gl.uniform1f(strengthLoc,item.strength);gl.uniform1i(textureEnabledLoc,item.textureKey?1:0);if(item.textureKey){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,textures.get(item.textureKey)!);gl.uniform1i(textureLoc,0);}
