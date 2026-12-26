@@ -10,7 +10,8 @@
   <script type="module">
     import { createWebGL2Renderer } from "/dist/renderer/webgl2-renderer.js";
     import { createBoxGeometry, createPlaneGeometry } from "/dist/renderer/geometry.js";
-    import { createUnlitMaterial } from "/dist/renderer/material.js";
+    import { createLitMaterial } from "/dist/renderer/material.js";
+    import { createAmbientLight, createDirectionalLight } from "/dist/renderer/lighting.js";
     import { camera3D } from "/dist/camera/camera-3d.js";
     import { transform3D } from "/dist/math/transform.js";
     import { vector3 } from "/dist/math/vector3.js";
@@ -36,31 +37,40 @@
       });
       const box = createBoxGeometry(0.9, 0.9, 0.7);
       const plane = createPlaneGeometry(0.95, 0.65);
-      const result = renderer.renderFrame(graph, "camera", camera, [
-        { nodeId: "box", positions: box.positions, indices: box.indices, color: [1, 1, 1, 1], geometry: box, material: createUnlitMaterial([0.1, 0.85, 0.35, 1]) },
-        { nodeId: "floor", positions: plane.positions, indices: plane.indices, color: [1, 1, 1, 1], geometry: plane, material: createUnlitMaterial([0.9, 0.2, 0.1, 1]) }
-      ]);
+      const meshes = [
+        { nodeId: "box", positions: box.positions, indices: box.indices, color: [1, 1, 1, 1], geometry: box, material: createLitMaterial([0.1, 0.85, 0.35, 1]) },
+        { nodeId: "floor", positions: plane.positions, indices: plane.indices, color: [1, 1, 1, 1], geometry: plane, material: createLitMaterial([0.9, 0.2, 0.1, 1]) }
+      ];
+      const ambient = createAmbientLight([1, 1, 1, 1], 0.12);
+      const result = renderer.renderFrame(graph, "camera", camera, meshes, { ambient });
       gl.finish();
-      const pixels = new Uint8Array(canvas.width * canvas.height * 4);
-      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      let greenPixels = 0, redPixels = 0;
-      for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i + 1] > 100 && pixels[i + 1] > pixels[i] * 1.5) greenPixels += 1;
-        if (pixels[i] > 100 && pixels[i] > pixels[i + 1] * 1.5) redPixels += 1;
+      const ambientPixels = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, ambientPixels);
+      const ambientLuminance = ambientPixels.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + value, 0);
+      renderer.renderFrame(graph, "camera", camera, meshes, {
+        ambient,
+        directional: createDirectionalLight([0, 0, -1], [1, 1, 1, 1], 0.9)
+      });
+      gl.finish();
+      const litPixels = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, litPixels);
+      const directionalLuminance = litPixels.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + value, 0);
+      let changedPixels = 0;
+      for (let i = 0; i < litPixels.length; i += 4) {
+        if (Math.abs(litPixels[i] - ambientPixels[i]) + Math.abs(litPixels[i + 1] - ambientPixels[i + 1]) + Math.abs(litPixels[i + 2] - ambientPixels[i + 2]) > 12) changedPixels += 1;
       }
-      const coloredPixels = greenPixels + redPixels;
       window.webgl2TestResult = {
         contextVersion: gl.getParameter(gl.VERSION),
         shadingLanguageVersion: gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
         drawCalls: result.drawCalls,
         renderedNodeIds: result.renderedNodeIds,
-        greenPixels,
-        redPixels,
-        coloredPixels,
+        ambientLuminance,
+        directionalLuminance,
+        changedPixels,
         renderer: gl.getParameter(gl.RENDERER)
       };
       renderer.dispose();
-      status.textContent = "PASS: WebGL2 drew indexed geometry with two materials. Colored pixels: " + coloredPixels;
+      status.textContent = "PASS: directional lighting changed rendered surface pixels. Changed pixels: " + changedPixels;
     } catch (error) {
       window.webgl2TestError = String(error && error.stack || error);
       status.textContent = "FAIL: " + window.webgl2TestError;
